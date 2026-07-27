@@ -107,6 +107,13 @@ verify it on the target host.
 
 ## Repository visibility
 
-This repo is **PUBLIC** (`LeonFedotov/homebridge-tapo-camera`), a hard fork of
-kopiro/homebridge-tapo-camera. Pushing publishes code to the internet. Only push
-when explicitly instructed for that specific change.
+| Remote | Points at | Visibility | Push policy |
+|---|---|---|---|
+| `public` | `LeonFedotov/homebridge-tapo-camera` | **PUBLIC** | Only when explicitly asked, for that specific change |
+| `upstream` | `kopiro/homebridge-tapo-camera` | Public (third party) | Never push. Fetch only |
+
+- **`git push public …` publishes to the internet**, and because the npm publish
+  workflow triggers on version tags pushed to the public repo, publishing a tag
+  there also **releases to npm**. Treat it as a release, not a save.
+- This is a hard fork of kopiro/homebridge-tapo-camera; `upstream` exists to
+  fetch from, never to push to.
