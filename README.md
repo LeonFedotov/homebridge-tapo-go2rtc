@@ -10,6 +10,8 @@ things on top of a normal camera bridge:
   as a HomeKit camera.
 - **Mosaics** — tile several cameras into one HomeKit camera for an at‑a‑glance
   view.
+- **Pan/tilt** — move motorised TAPO cameras from the Home app with step
+  buttons and preset switches, which the Home app has no controls for.
 
 A hard fork of [kopiro/homebridge-tapo-camera](https://github.com/kopiro/homebridge-tapo-camera)
 (all credit for the TAPO API client, ONVIF motion events, and toggle
@@ -122,6 +124,42 @@ Credentials and the toggle/motion accessories are unchanged from upstream
 | `forceTier` | `auto` | Pin sessions to the camera's `main` or `sub` stream instead of auto‑selecting |
 | `subBitrateKbps` | `1024` | Approx. bitrate of the camera's low stream, used for the copy‑vs‑encode decision |
 
+Pan/tilt (see [Pan/tilt](#pantilt)):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `enablePTZ` | `false` | Add pan/tilt switches. Opt‑in: only motorised models have a motor |
+| `ptzPresets` | all | Preset names, as saved in the Tapo app, to expose as switches |
+| `ptzStepDegrees` | `15` | How far one tap of a step button moves the camera (1–180) |
+| `disablePTZStepAccessories` | `false` | Hide the four step buttons, keeping only the preset switches |
+
+### Pan/tilt
+
+The Home app has no pan/tilt controls, not even for HomeKit‑certified PTZ
+cameras, so with `enablePTZ: true` the camera gets **momentary switches**
+instead. Tap one and the camera moves, then the switch springs back off:
+
+- **Pan Left / Pan Right / Tilt Up / Tilt Down** move by `ptzStepDegrees`.
+- **One switch per preset** goes to a position you saved in the Tapo app.
+  Every preset found on the camera at startup is listed, or only those named
+  in `ptzPresets`.
+
+```jsonc
+{ "name": "Living Room", "ipAddress": "192.168.0.210", "…": "…",
+  "enablePTZ": true, "ptzPresets": ["Door", "Couch"], "ptzStepDegrees": 20 }
+```
+
+The switches sit with the camera's other toggles (Eyes, Alarm, …). They also
+work with Siri ("turn on Door") and in automations (for example "when the
+front door opens, turn on Door").
+
+- Taps are sent to the camera one at a time, in order.
+- A refused move shows **No Response** and logs why. Common reasons are
+  privacy mode being on (turn **Eyes** back on), the camera being on patrol,
+  or the end of its range.
+- Presets saved after startup still work by name. Restart Homebridge to give
+  a new preset its own switch.
+
 ### HTML cameras (`htmlCameras`)
 
 | Option | Default | Meaning |
@@ -165,7 +203,7 @@ this when you want each camera as its own tile and no combined grid.
 ```bash
 npm install              # also downloads the pinned go2rtc for your platform
 npm run lint
-npm test                 # unit: exact ffmpeg argv, tier policy, mosaic, store
+npm test                 # unit: ffmpeg argv, tier policy, mosaic, store, PTZ, TAPO client
 npm run test:integration # full pipeline with a synthetic camera — no hardware
 ```
 

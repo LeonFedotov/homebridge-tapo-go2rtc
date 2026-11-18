@@ -7,6 +7,16 @@ import {
 } from "homebridge";
 import { Status, TAPOCamera } from "./tapoCamera";
 import { PLUGIN_ID } from "./pkg";
+import {
+  createPresetGoto,
+  describePtzError,
+  isPtzUnsupported,
+  planPresetSwitches,
+  PtzPreset,
+  resolveStepDegrees,
+} from "./ptz";
+import { addPtzServices } from "./ptzAccessory";
+import { tapoErrorCode } from "./tapoError";
 import { CameraPlatform } from "./cameraPlatform";
 import { SnapshotService } from "./streaming/snapshotService";
 import { TapoStreamingDelegate } from "./streaming/streamingDelegate";
@@ -31,6 +41,15 @@ export type CameraConfig = {
   enableFloodLightAccessory?: boolean;
 
   disableMotionSensorAccessory?: boolean;
+
+  /** Expose pan/tilt as switches (opt-in: only motorised models have it). */
+  enablePTZ?: boolean;
+  /** Preset names (as saved in the Tapo app) to expose; omit for all of them. */
+  ptzPresets?: string[];
+  /** Degrees per tap of a step button (default 15). */
+  ptzStepDegrees?: number;
+  /** Hide the Pan Left/Right and Tilt Up/Down buttons, keeping presets only. */
+  disablePTZStepAccessories?: boolean;
 
   /** Disable one-way audio in streams. */
   disableAudio?: boolean;
@@ -292,6 +311,64 @@ export class CameraAccessory {
     }
   }
 
+  /**
+   * Pan/tilt switches. Presets are listed from the camera when its control API
+   * answered at startup; otherwise the configured `ptzPresets` names are used
+   * and resolved to ids on first tap. Services must exist before publishing.
+   */
+  private async setupPtz(controlApiAvailable: boolean) {
+    let discovered: PtzPreset[] | undefined;
+    if (controlApiAvailable) {
+      try {
+        discovered = await this.camera.getPtzPresets();
+      } catch (err) {
+        const code = tapoErrorCode(err);
+        if (isPtzUnsupported(code)) {
+          this.log.warn(
+            "enablePTZ is set, but this camera has no pan/tilt motor. Skipping PTZ switches."
+          );
+          return;
+        }
+        this.log.warn(
+          `Could not list PTZ presets (${describePtzError(code)}). ` +
+            "Using the configured ptzPresets names; restart to pick up presets from the camera."
+        );
+      }
+    }
+
+    const plan = planPresetSwitches(this.config.ptzPresets, discovered);
+    for (const name of plan.missing) {
+      this.log.warn(
+        `PTZ preset "${name}" is not saved on the camera (found: ${
+          discovered?.map((p) => p.name).join(", ") || "none"
+        }). Skipping it.`
+      );
+    }
+
+    const degrees = resolveStepDegrees(this.config.ptzStepDegrees);
+    const stepButtons = !this.config.disablePTZStepAccessories;
+    const gotoPreset = createPresetGoto(
+      () => this.camera.getPtzPresets(),
+      (id) => this.camera.gotoPtzPreset(id),
+      discovered
+    );
+    addPtzServices(
+      this.api.hap,
+      this.accessory,
+      this.log,
+      {
+        move: (direction) => this.camera.movePtz(direction, degrees),
+        gotoPreset,
+      },
+      { presets: plan.switches, stepButtons }
+    );
+
+    this.log.info(
+      `PTZ ready: ${plan.switches.length} preset switch(es)` +
+        (stepButtons ? `, step buttons of ${degrees}°` : "")
+    );
+  }
+
   private setupPolling() {
     if (this.pullIntervalTick) {
       clearInterval(this.pullIntervalTick);
@@ -306,7 +383,7 @@ export class CameraAccessory {
   private async getStatusAndNotify() {
     try {
       const cameraStatus = await this.camera.getStatus();
-      
+
       if (
         this.isOffline ||
         (this.isMotionSensorEnabled() && !this.camera.onvifConnected)
@@ -355,6 +432,7 @@ export class CameraAccessory {
     // must NOT block registering the camera with the relay / mosaics — degrade
     // the info service and recover it on the next status poll instead.
     let basicInfo: TAPOBasicInfo;
+    let controlApiAvailable = true;
     try {
       basicInfo = await this.camera.getBasicInfo();
       this.log.debug("Basic info", basicInfo);
@@ -367,6 +445,7 @@ export class CameraAccessory {
         `Control API unavailable at startup (${(err as Error).message}). ` +
           "Proceeding with streaming; camera info/toggles recover on the next poll."
       );
+      controlApiAvailable = false;
       basicInfo = {
         device_info: "TAPO Camera",
         mac: this.config.name,
@@ -431,7 +510,11 @@ export class CameraAccessory {
       this.setupMotionSensorAccessory();
     }
 
-    // // Publish as external accessory
+    if (this.config.enablePTZ) {
+      await this.setupPtz(controlApiAvailable);
+    }
+
+    // Publish as external accessory
     this.log.debug("Publishing accessory...");
     this.api.publishExternalAccessories(PLUGIN_ID, [this.accessory]);
 

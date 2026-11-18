@@ -44,6 +44,12 @@ never the camera.
   `<storage>/tapo-camera-ng/snapshots/`.
 - `src/cameraPlatform.ts` wires it all; `src/cameraAccessory.ts` keeps the TAPO
   path.
+- **Pan/tilt** (`enablePTZ`): HomeKit has no PTZ characteristics, so moves are
+  momentary switches. `src/ptz.ts` is pure (TAPO `motorMove` /
+  `getPresetConfig` / `motorMoveToPreset` shapes, preset parsing + selection,
+  HomeKit-safe names); `src/ptzAccessory.ts` adds the switches and serializes
+  taps; `TAPOCamera.executeSingle` sends one request and rejects with a
+  `TapoApiError` (`src/tapoError.ts`) carrying the camera's `error_code`.
 
 ## Commands
 
@@ -55,8 +61,9 @@ npm run test:integration # real go2rtc + synthetic camera → SRTP; no hardware
 npm run build            # tsc → dist/
 ```
 
-`dist/` is committed and shipped (`files` + `prepare` builds on git install).
-Rebuild and commit `dist/` with any `src/` change.
+`dist/` is gitignored, never committed. It ships in the npm tarball (`files`),
+and `prepare` builds it on `npm install` from git or a local tarball. Tests run
+against `dist/`, which is why `npm test` builds first.
 
 ## Hard-won constraints (do not regress — each cost a debugging cycle)
 
@@ -82,7 +89,17 @@ Rebuild and commit `dist/` with any `src/` change.
 - **Lazy surf:** keep Xvfb warm (idle ~0 CPU; cold start is ~2.5 s of surf/
   WebKit regardless). Killing a WebKit process is futile — supervision respawns
   it; control lifetime via the render manager / config instead.
-- **Config surface** (`disableAudio`, `forceTier`, `subBitrateKbps`, camera
+- **TAPO API retries must bypass the request de-dupe.** `apiRequest` coalesces
+  identical in-flight requests; a re-auth retry routed back through it awaits
+  its own pending promise and never settles (HomeKit "No Response", a camera
+  never published). Retries call `sendAPIRequest` and are capped
+  (`test/tapo-client.test.js`).
+- **PTZ services exist before publishing.** The camera is an external
+  accessory, so its services are created before `publishExternalAccessories`
+  and presets are listed at startup; if the control API is down then, the
+  configured `ptzPresets` names are used and resolved to ids on tap.
+- **Config surface** (`disableAudio`, `forceTier`, `subBitrateKbps`, `enablePTZ`,
+  `ptzPresets`, `ptzStepDegrees`, `disablePTZStepAccessories`, camera
   fields; `htmlCameras`, `mosaics`, `disableMosaics`, `previewRefreshSeconds`, `go2rtcPath`,
   `surfPath`, `htmlFfmpegPath`) must stay in sync across `src/cameraAccessory.ts`
   / `src/cameraPlatform.ts` / `src/streaming/htmlRender.ts`, `config.schema.json`,
@@ -95,7 +112,9 @@ ffmpeg flag deliberately, update the locked test in the same commit and note the
 HomeKit testing done (local AND remote/Home-Hub relay). The integration harness
 proves the whole relay→session→SRTP path with a synthetic camera, so most
 regressions are caught without hardware. HTML rendering (x11grab) is Linux-only;
-verify it on the target host.
+verify it on the target host. The TAPO client is tested against a fake camera
+(`globalThis.fetch` stub, legacy login path) and the PTZ switches against real
+`hap-nodejs` services; actual motor movement still needs a PTZ camera.
 
 ## Development & Publishing
 

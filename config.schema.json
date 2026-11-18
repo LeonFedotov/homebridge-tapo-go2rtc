@@ -3,7 +3,7 @@
   "pluginType": "platform",
   "singular": true,
   "headerDisplay": "Homebridge plugin for TP-Link TAPO security cameras.",
-  "footerDisplay": "If your video feed is not working, try to check if any of the parameters at the video config can be tuned. You can use https://homebridge-plugins.github.io/homebridge-camera-ffmpeg/configs to check if someone has already found the right values for your camera.",
+  "footerDisplay": "Video is relayed through a bundled go2rtc and each HomeKit session is matched to the resolution and bitrate it negotiated. If the live view spins while snapshots work, try Force Stream Tier = sub or lower Sub Stream Bitrate.",
   "form": null,
   "display": null,
   "schema": {
@@ -55,11 +55,6 @@
             "description": "Numbers of milliseconds after we update accessories by polling the status of the camera",
             "placeholder": 60000
           },
-          "debug": {
-            "title": "Debug",
-            "type": "boolean",
-            "description": "Enables debugging of the underlying camera-ffmpeg plugin"
-          },
           "disableStreaming": {
             "title": "Disable Streaming",
             "type": "boolean",
@@ -99,6 +94,30 @@
             "title": "Disable Motion sensor",
             "type": "boolean",
             "description": "Disables the Motion sensor accessory"
+          },
+          "enablePTZ": {
+            "title": "Enable Pan/Tilt controls",
+            "type": "boolean",
+            "description": "Adds switches that move the camera: Pan Left/Right, Tilt Up/Down and one per preset saved in the Tapo app. The Home app has no pan/tilt controls of its own; these switches sit next to the camera and work with Siri and automations. Opt-in: only motorised models (e.g. C200, C210, C225, C500) have it."
+          },
+          "ptzPresets": {
+            "title": "Pan/Tilt presets to expose",
+            "type": "array",
+            "description": "Names of presets as saved in the Tapo app. Leave empty to expose every preset found on the camera at startup.",
+            "items": { "type": "string" }
+          },
+          "ptzStepDegrees": {
+            "title": "Pan/Tilt step (degrees)",
+            "type": "integer",
+            "placeholder": 15,
+            "minimum": 1,
+            "maximum": 180,
+            "description": "How far one tap of a Pan/Tilt step button moves the camera"
+          },
+          "disablePTZStepAccessories": {
+            "title": "Disable Pan/Tilt step buttons",
+            "type": "boolean",
+            "description": "Hide Pan Left/Right and Tilt Up/Down, keeping only the preset switches"
           },
           "disableAudio": {
             "title": "Disable Audio",
