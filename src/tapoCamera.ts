@@ -2,8 +2,18 @@ import { Logging } from "homebridge";
 import { CameraConfig } from "./cameraAccessory";
 import crypto from "crypto";
 import { OnvifCamera } from "./onvifCamera";
+import {
+  GET_PRESETS_REQUEST,
+  gotoPresetRequest,
+  moveRequest,
+  parsePresets,
+  PtzDirection,
+  PtzPreset,
+} from "./ptz";
+import { tapoApiError } from "./tapoError";
 import type {
   TAPOBasicInfo,
+  TAPOCameraSingleRequest,
   TAPOCameraEncryptedRequest,
   TAPOCameraEncryptedResponse,
   TAPOCameraLoginResponse,
@@ -708,27 +718,48 @@ export class TAPOCamera extends OnvifCamera {
     }),
   };
 
-  async setStatus(service: keyof Status, value: boolean) {
+  /**
+   * Sends one request wrapped in `multipleRequest` and returns its result.
+   * Rejects with a `TapoApiError` carrying the camera's `error_code`.
+   */
+  private async executeSingle(
+    request: TAPOCameraSingleRequest
+  ): Promise<unknown> {
     const responseData = await this.apiRequest({
       method: "multipleRequest",
-      params: {
-        requests: [TAPOCamera.SERVICE_MAP[service](value)],
-      },
+      params: { requests: [request] },
     });
-
-    if (responseData.error_code !== 0) {
-      throw new Error(`Failed to perform ${service} action`);
+    const operation =
+      responseData.error_code === 0
+        ? responseData.result?.responses?.find(
+            (e) => e.method === request.method
+          )
+        : undefined;
+    const code = operation?.error_code ?? responseData.error_code ?? -1;
+    if (!operation || code !== 0) {
+      throw tapoApiError(code, `${request.method} failed (error_code ${code})`);
     }
-
-    const method = TAPOCamera.SERVICE_MAP[service](value).method;
-    const operation = responseData.result.responses.find(
-      (e) => e.method === method
-    );
-    if (operation?.error_code !== 0) {
-      throw new Error(`Failed to perform ${service} action`);
-    }
-
     return operation.result;
+  }
+
+  async setStatus(service: keyof Status, value: boolean): Promise<unknown> {
+    try {
+      return await this.executeSingle(TAPOCamera.SERVICE_MAP[service](value));
+    } catch (err) {
+      throw new Error(`Failed to perform ${service} action`, { cause: err });
+    }
+  }
+
+  async getPtzPresets(): Promise<PtzPreset[]> {
+    return parsePresets(await this.executeSingle(GET_PRESETS_REQUEST));
+  }
+
+  async movePtz(direction: PtzDirection, degrees: number): Promise<void> {
+    await this.executeSingle(moveRequest(direction, degrees));
+  }
+
+  async gotoPtzPreset(id: string): Promise<void> {
+    await this.executeSingle(gotoPresetRequest(id));
   }
 
   async getBasicInfo(): Promise<TAPOBasicInfo> {

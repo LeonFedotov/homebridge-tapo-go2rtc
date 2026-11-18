@@ -87,3 +87,57 @@ test("a camera that keeps failing: retries are bounded, then the request rejects
   await assert.rejects(camera.getBasicInfo(), /error_code -1/);
   assert.ok(calls.api <= 3, `expected at most 3 attempts, got ${calls.api}`);
 });
+
+const single = (method, error_code, result = {}) => ({
+  error_code: 0,
+  result: { error_code: 0, responses: [{ method, error_code, result }] },
+});
+
+test("movePtz: sends one motorMove inside multipleRequest", async () => {
+  const calls = fakeCamera([single("motorMove", 0)]);
+  const camera = new TAPOCamera(silentLog, config);
+
+  await camera.movePtz("left", 15);
+
+  assert.deepEqual(calls.bodies, [
+    {
+      method: "multipleRequest",
+      params: {
+        requests: [
+          { method: "motorMove", params: { motor: { move: { x_coord: "-15", y_coord: "0" } } } },
+        ],
+      },
+    },
+  ]);
+});
+
+test("getPtzPresets / gotoPtzPreset: list presets, then go to one by id", async () => {
+  const calls = fakeCamera([
+    single("getPresetConfig", 0, { preset: { preset: { id: ["1", "2"], name: ["Door", "Couch"] } } }),
+    single("motorMoveToPreset", 0),
+  ]);
+  const camera = new TAPOCamera(silentLog, config);
+
+  assert.deepEqual(await camera.getPtzPresets(), [
+    { id: "1", name: "Door" },
+    { id: "2", name: "Couch" },
+  ]);
+  await camera.gotoPtzPreset("2");
+  assert.deepEqual(calls.bodies[1].params.requests, [
+    { method: "motorMoveToPreset", params: { preset: { goto_preset: { id: "2" } } } },
+  ]);
+});
+
+test("a refused PTZ command rejects with the camera's error code", async () => {
+  fakeCamera([single("motorMove", -64324)]);
+  const camera = new TAPOCamera(silentLog, config);
+
+  await assert.rejects(camera.movePtz("up", 15), (err) => err.code === -64324);
+});
+
+test("setStatus: a refused toggle keeps its 'Failed to perform' message", async () => {
+  fakeCamera([single("setLensMaskConfig", -40210)]);
+  const camera = new TAPOCamera(silentLog, config);
+
+  await assert.rejects(camera.setStatus("eyes", true), /Failed to perform eyes action/);
+});

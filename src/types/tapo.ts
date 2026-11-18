@@ -149,10 +149,43 @@ export type TAPOCameraSetRequest =
       };
     };
 
+/** Pan/tilt motor requests (shapes as used by pytapo's moveMotor/getPresets/setPreset). */
+export type TAPOCameraPtzRequest =
+  | {
+      method: "motorMove";
+      params: {
+        motor: {
+          /** Relative move in degrees: +x pans right, +y tilts up. */
+          move: { x_coord: string; y_coord: string };
+        };
+      };
+    }
+  | {
+      method: "motorMoveToPreset";
+      params: {
+        preset: {
+          goto_preset: { id: string };
+        };
+      };
+    }
+  | {
+      method: "getPresetConfig";
+      params: {
+        preset: {
+          name: ["preset"];
+        };
+      };
+    };
+
+export type TAPOCameraSingleRequest =
+  | TAPOCameraGetRequest
+  | TAPOCameraSetRequest
+  | TAPOCameraPtzRequest;
+
 export type TAPOCameraUnencryptedRequest = {
   method: "multipleRequest";
   params: {
-    requests: (TAPOCameraGetRequest | TAPOCameraSetRequest)[];
+    requests: TAPOCameraSingleRequest[];
   };
 };
 
@@ -269,8 +302,17 @@ export type TAPOCameraResponseSet = {
     | "setDetectionConfig"
     | "setLedStatus"
     | "setWhitelampConfig"
-    | "setLdc";
+    | "setLdc"
+    | "motorMove"
+    | "motorMoveToPreset";
   result: object;
+  error_code: number;
+};
+
+export type TAPOCameraResponseGetPresets = {
+  method: "getPresetConfig";
+  /** Parallel arrays, e.g. `{ preset: { preset: { id: ["1"], name: ["Door"] } } }`. */
+  result: unknown;
   error_code: number;
 };
 
@@ -281,7 +323,8 @@ export type TAPOCameraResponseGet =
   | TAPOCameraResponseGetMotionDetection
   | TAPOCameraResponseGetLed
   | TAPOCameraResponseGetLdc
-  | TAPOCameraResponseGetWhitelampStatus;
+  | TAPOCameraResponseGetWhitelampStatus
+  | TAPOCameraResponseGetPresets;
 
 export type TAPOBasicInfo = {
   device_type: string;
