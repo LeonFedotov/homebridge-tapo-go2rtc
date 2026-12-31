@@ -52,7 +52,7 @@
     }
   ],
   "dependencies": {
-    "ffmpeg-for-homebridge": "^2.2.2",
+    "ffmpeg-for-homebridge": "^2.2.3",
     "onvif": "^0.7.4",
     "undici": "^6.29.1"
   },
