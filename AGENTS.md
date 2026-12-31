@@ -8,11 +8,11 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-`homebridge-tapo-hub` — a hard fork of kopiro/homebridge-tapo-camera that
+`homebridge-tapo-go2rtc` — a hard fork of kopiro/homebridge-tapo-camera that
 replaces the `homebridge-camera-ffmpeg` streaming layer with a **buffered
 go2rtc source**, and adds **HTML virtual cameras** and **mosaics**. The
 Homebridge platform name is still `tapo-camera` (config compatibility); the npm
-package and `PLUGIN_ID` are `homebridge-tapo-hub`.
+package and `PLUGIN_ID` are `homebridge-tapo-go2rtc`.
 
 Kept from upstream (don't rewrite without reason): `src/tapoCamera.ts` (TAPO
 encrypted API client), `src/onvifCamera.ts` (ONVIF motion), the toggle/motion
@@ -126,13 +126,17 @@ verify it on the target host. The TAPO client is tested against a fake camera
 
 ## Repository visibility
 
+The working repository is `LeonFedotov/homebridge-tapo-go2rtc`, and it is **public**.
+
 | Remote | Points at | Visibility | Push policy |
 |---|---|---|---|
-| `public` | `LeonFedotov/homebridge-tapo-camera` | **PUBLIC** | Only when explicitly asked, for that specific change |
+| `origin` | `LeonFedotov/homebridge-tapo-go2rtc` | **PUBLIC** | Every push is public. Push only what is ready to be seen |
 | `upstream` | `kopiro/homebridge-tapo-camera` | Public (third party) | Never push. Fetch only |
 
-- **`git push public …` publishes to the internet**, and because the npm publish
-  workflow triggers on version tags pushed to the public repo, publishing a tag
-  there also **releases to npm**. Treat it as a release, not a save.
+- **A version tag pushed to `origin` releases to npm**: the publish workflow
+  triggers on `v*` tags. Treat a tag as a release, not a save. The old upstream
+  tags (`v1.0.0` to `v2.9.1`) were left out of this repository for that reason.
 - This is a hard fork of kopiro/homebridge-tapo-camera; `upstream` exists to
   fetch from, never to push to.
+- The older public fork `LeonFedotov/homebridge-tapo-camera` holds the history
+  before the rename. Do not push to it.

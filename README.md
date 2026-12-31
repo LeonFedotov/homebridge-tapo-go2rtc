@@ -1,4 +1,4 @@
-# homebridge-tapo-hub
+# homebridge-tapo-go2rtc
 
 HomeKit camera plugin for TP-Link **TAPO** (and any RTSP) cameras, built around
 a **buffered [go2rtc](https://github.com/AlexxIT/go2rtc) source**. It adds three
@@ -24,7 +24,7 @@ keep working.
 With a plain camera bridge, every HomeKit session and snapshot opens its own
 RTSP connection to the camera:
 
-| Problem | homebridge-tapo-hub |
+| Problem | homebridge-tapo-go2rtc |
 |---|---|
 | TAPO caps concurrent RTSP clients (~2–4) | The camera sees a fixed, small number of connections regardless of viewers |
 | Stream open waits for the camera's next keyframe (~2 s) | Instant start from the relay's GOP cache |
@@ -66,7 +66,7 @@ sudo apt install xvfb surf unclutter   # only if you use HTML cameras
 ## Install
 
 ```bash
-npm install -g homebridge-tapo-hub
+npm install -g homebridge-tapo-go2rtc
 ```
 
 For a private/git install, use a read‑only deploy key rather than a token in
@@ -145,7 +145,7 @@ instead. Tap one and the camera moves, then the switch springs back off:
   in `ptzPresets`.
 
 ```jsonc
-{ "name": "Living Room", "ipAddress": "192.168.0.210", "…": "…",
+{ "name": "Living Room", "ipAddress": "192.0.2.210", "…": "…",
   "enablePTZ": true, "ptzPresets": ["Door", "Couch"], "ptzStepDegrees": 20 }
 ```
 
