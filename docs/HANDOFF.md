@@ -1,11 +1,11 @@
-# Handoff — homebridge-tapo-hub
+# Handoff — homebridge-tapo-go2rtc
 
 Snapshot of state as of 2026-07-10 (v3.0.0-alpha.8). Written for whoever picks
 this up next.
 
 ## What this fork is
 
-`homebridge-tapo-hub` (npm) / platform `tapo-camera` — kopiro's TAPO plugin with
+`homebridge-tapo-go2rtc` (npm) / platform `tapo-camera` — kopiro's TAPO plugin with
 its streaming layer replaced by a buffered go2rtc source, plus HTML virtual
 cameras and mosaics. See `README.md` for features/usage and `CLAUDE.md` for the
 architecture map and hard-won constraints. Design rationale:
@@ -33,7 +33,7 @@ needs the `prepare` build and the host is 32-bit arm:
 
 ```bash
 npm pack                                   # in this repo
-scp homebridge-tapo-hub-*.tgz pi@host:/tmp/<unique>.tgz
+scp homebridge-tapo-go2rtc-*.tgz pi@host:/tmp/<unique>.tgz
 # on host, as the homebridge user, from /var/lib/homebridge:
 npm install ./that.tgz && sudo systemctl restart homebridge
 ```
