@@ -54,7 +54,7 @@
   "dependencies": {
     "ffmpeg-for-homebridge": "^2.2.2",
     "onvif": "^0.7.4",
-    "undici": "^6.21.0"
+    "undici": "^6.29.1"
   },
   "devDependencies": {
     "@types/node": "^25.2.1",
