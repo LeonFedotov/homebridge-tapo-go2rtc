@@ -5,21 +5,20 @@ const assert = require("node:assert/strict");
 
 const { renderGo2rtcConfig } = require("../dist/streaming/go2rtcManager");
 
-test("rtsp + exec cameras: localhost-only, single-quoted values, per-kind streams", () => {
+test("each camera is a main and a sub stream: localhost-only, single-quoted values", () => {
   const yaml = renderGo2rtcConfig({
     apiPort: 1984,
     rtspPort: 8554,
     cameras: [
       {
         id: "home",
-        kind: "rtsp",
         mainUrl: "rtsp://user:p@ss@192.168.0.208:554/stream1",
         subUrl: "rtsp://user:p@ss@192.168.0.208:554/stream2",
       },
       {
-        id: "dashboard",
-        kind: "exec",
-        command: "/usr/bin/ffmpeg -f x11grab -i :7.0 -f rtsp {output}",
+        id: "garden",
+        mainUrl: "rtsp://user:pass@192.0.2.9:554/stream1",
+        subUrl: "rtsp://user:pass@192.0.2.9:554/stream2",
       },
     ],
   });
@@ -43,7 +42,8 @@ test("rtsp + exec cameras: localhost-only, single-quoted values, per-kind stream
       "streams:",
       "  home_main: 'rtsp://user:p@ss@192.168.0.208:554/stream1'",
       "  home_sub: 'rtsp://user:p@ss@192.168.0.208:554/stream2'",
-      "  dashboard: '/usr/bin/ffmpeg -f x11grab -i :7.0 -f rtsp {output}'",
+      "  garden_main: 'rtsp://user:pass@192.0.2.9:554/stream1'",
+      "  garden_sub: 'rtsp://user:pass@192.0.2.9:554/stream2'",
       "",
     ].join("\n")
   );
@@ -53,7 +53,8 @@ test("single quotes inside a value are escaped by doubling", () => {
   const yaml = renderGo2rtcConfig({
     apiPort: 1,
     rtspPort: 2,
-    cameras: [{ id: "x", kind: "exec", command: "echo 'hi'" }],
+    cameras: [{ id: "x", mainUrl: "rtsp://u:it's@h/1", subUrl: "rtsp://u:it's@h/2" }],
   });
-  assert.match(yaml, /  x: 'echo ''hi'''/);
+  assert.match(yaml, / {2}x_main: 'rtsp:\/\/u:it''s@h\/1'/);
+  assert.match(yaml, / {2}x_sub: 'rtsp:\/\/u:it''s@h\/2'/);
 });

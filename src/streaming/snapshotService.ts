@@ -1,6 +1,5 @@
 import { Logging } from "homebridge";
 import { SourceProvider } from "./sourceProvider";
-import { SnapshotStore } from "./snapshotStore";
 
 const FRESH_MS = 5_000;
 const STALE_OK_MS = 60_000;
@@ -8,8 +7,7 @@ const STALE_OK_MS = 60_000;
 /**
  * Snapshots served from the relay's frame endpoint: fresh cache for the Home
  * app's aggressive tile polling, stale fallback so a camera blip shows the
- * last good frame instead of an error. Successful frames also feed the
- * persistent SnapshotStore (last-known cover images).
+ * last good frame instead of an error.
  */
 export class SnapshotService {
   private last: { data: Buffer; takenAt: number } | null = null;
@@ -17,13 +15,13 @@ export class SnapshotService {
 
   constructor(
     private readonly log: Logging,
-    private readonly provider: SourceProvider,
+    private readonly provider: Pick<SourceProvider, "getFrame">,
     private readonly cameraId: string,
-    private readonly store?: SnapshotStore
+    private readonly now: () => number = Date.now
   ) {}
 
   async get(): Promise<Buffer> {
-    const now = Date.now();
+    const now = this.now();
     if (this.last && now - this.last.takenAt < FRESH_MS) {
       return this.last.data;
     }
@@ -33,8 +31,7 @@ export class SnapshotService {
       this.inflight = this.provider
         .getFrame(this.cameraId)
         .then((data) => {
-          this.last = { data, takenAt: Date.now() };
-          this.store?.put(this.cameraId, data);
+          this.last = { data, takenAt: this.now() };
           return data;
         })
         .finally(() => {

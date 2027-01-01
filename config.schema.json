@@ -177,70 +177,10 @@
         }
       }
     },
-    "htmlCameras": {
-      "title": "HTML Cameras",
-      "type": "array",
-      "description": "Virtual cameras that render a web page (via Xvfb + surf) as a stream. Each appears as its own HomeKit camera and can be included in mosaics.",
-      "items": {
-        "type": "object",
-        "properties": {
-          "name": { "title": "Name", "type": "string", "required": true },
-          "url": { "title": "Page URL", "type": "string", "required": true, "description": "The HTML page to render" },
-          "width": { "title": "Width", "type": "integer", "default": 1280, "minimum": 320, "maximum": 1920 },
-          "height": { "title": "Height", "type": "integer", "default": 720, "minimum": 180, "maximum": 1080 },
-          "fps": { "title": "FPS", "type": "integer", "default": 15, "minimum": 1, "maximum": 30 },
-          "previewRefreshSeconds": {
-            "title": "Preview Refresh (seconds)",
-            "type": "integer",
-            "minimum": 0,
-            "description": "Keep the idle Home-app preview current by briefly rendering every N seconds (minimum 10). 0 = off: the preview shows the last frame from when you last watched (lowest CPU). Higher = fresher previews at more CPU, since a preview of a rendered page requires rendering it."
-          }
-        }
-      }
-    },
-    "previewRefreshSeconds": {
-      "title": "Default Preview Refresh (seconds)",
-      "type": "integer",
-      "minimum": 0,
-      "description": "Default idle-preview refresh for all HTML cameras (minimum 10; 0 = off). Overridden per-camera."
-    },
-    "mosaics": {
-      "title": "Mosaics",
-      "type": "array",
-      "description": "Virtual cameras that tile several cameras into one grid. Leave empty for one automatic mosaic of all cameras (only when 2+ exist).",
-      "items": {
-        "type": "object",
-        "properties": {
-          "name": { "title": "Mosaic Name", "type": "string", "required": true },
-          "cameras": {
-            "title": "Cameras (in grid order)",
-            "type": "array",
-            "description": "Camera names (Tapo or HTML) to include, in the order they should tile. Leave empty to include all cameras.",
-            "items": { "type": "string" }
-          }
-        }
-      }
-    },
-    "disableMosaics": {
-      "title": "Disable Mosaics",
-      "type": "boolean",
-      "default": false,
-      "description": "Never create any mosaic camera — not even the automatic one that would otherwise appear when 2+ cameras exist. Overrides the 'mosaics' list."
-    },
     "go2rtcPath": {
       "title": "go2rtc Binary Path",
       "type": "string",
       "description": "Optional path to a go2rtc binary. Defaults to the pinned version downloaded on install."
-    },
-    "surfPath": {
-      "title": "surf Binary Path",
-      "type": "string",
-      "description": "Path to the surf browser for HTML cameras. Defaults to /usr/bin/surf."
-    },
-    "htmlFfmpegPath": {
-      "title": "HTML Capture ffmpeg Path",
-      "type": "string",
-      "description": "Path to an ffmpeg with x11grab support, used to capture HTML cameras. Auto-detected if unset (the bundled audio ffmpeg lacks x11grab)."
     }
   }
 }

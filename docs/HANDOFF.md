@@ -3,6 +3,11 @@
 Snapshot of state as of 2026-07-10 (v3.0.0-alpha.8). Written for whoever picks
 this up next.
 
+> Since 1 January 2027, `main` holds the TAPO path only: go2rtc streaming,
+> snapshots and pan/tilt. The HTML virtual cameras, the mosaics and the
+> snapshots kept on disk are not in `main` (`AGENTS.md` says where that code
+> lives). The text below describes the state before that change.
+
 ## What this fork is
 
 `homebridge-tapo-go2rtc` (npm) / platform `tapo-camera` — kopiro's TAPO plugin with

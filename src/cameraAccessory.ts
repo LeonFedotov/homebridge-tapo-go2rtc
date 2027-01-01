@@ -238,7 +238,6 @@ export class CameraAccessory {
       const cameraId = this.platform.claimCameraId(this.config.name);
       this.platform.sourceProvider.registerCamera({
         id: cameraId,
-        kind: "rtsp",
         mainUrl: this.camera.getAuthenticatedStreamUrl(false),
         subUrl: this.camera.getAuthenticatedStreamUrl(true),
       });
@@ -246,8 +245,7 @@ export class CameraAccessory {
       const snapshots = new SnapshotService(
         this.log,
         this.platform.sourceProvider,
-        cameraId,
-        this.platform.snapshotStore
+        cameraId
       );
 
       const delegate = new TapoStreamingDelegate(this.log, this.api.hap, {
@@ -262,7 +260,7 @@ export class CameraAccessory {
           : undefined,
       });
       this.accessory.configureController(delegate.controller);
-      this.platform.registerStreamingCamera(this.config.name, cameraId, delegate);
+      this.platform.registerStreamingCamera(delegate);
 
       this.log.debug(
         "Camera streaming setup done (buffered source, model:",
@@ -429,7 +427,7 @@ export class CameraAccessory {
   async setup() {
     // The camera's HTTPS control API is flaky at boot (TLS resets). Streaming
     // needs only the RTSP URLs (built from config), so a control-API failure
-    // must NOT block registering the camera with the relay / mosaics — degrade
+    // must NOT block registering the camera with the relay — degrade
     // the info service and recover it on the next status poll instead.
     let basicInfo: TAPOBasicInfo;
     let controlApiAvailable = true;

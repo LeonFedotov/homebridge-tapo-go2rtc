@@ -10,9 +10,13 @@ Guidance for coding agents working in this repository.
 
 `homebridge-tapo-go2rtc` — a hard fork of kopiro/homebridge-tapo-camera that
 replaces the `homebridge-camera-ffmpeg` streaming layer with a **buffered
-go2rtc source**, and adds **HTML virtual cameras** and **mosaics**. The
-Homebridge platform name is still `tapo-camera` (config compatibility); the npm
-package and `PLUGIN_ID` are `homebridge-tapo-go2rtc`.
+go2rtc source**, and adds **pan/tilt switches**. The Homebridge platform name
+is still `tapo-camera` (config compatibility); the npm package and `PLUGIN_ID`
+are `homebridge-tapo-go2rtc`.
+
+The HTML virtual cameras and the mosaics are not in `main` and are not
+released. Their code lives on the branch `experimental/html-cameras-and-mosaics`.
+Do not name that branch in the README, `package.json` or `config.schema.json`.
 
 Kept from upstream (don't rewrite without reason): `src/tapoCamera.ts` (TAPO
 encrypted API client), `src/onvifCamera.ts` (ONVIF motion), the toggle/motion
@@ -25,23 +29,17 @@ never the camera.
 
 - `src/streaming/go2rtcManager.ts` — supervises the bundled go2rtc child
   (pinned version + sha256 in `scripts/download-go2rtc.mjs`), generates
-  localhost-only config, exposes `getSourceUrl`/`getFrame`. Sources are `rtsp`
-  (TAPO/RTSP, two tiers) or `exec` (HTML capture command).
+  localhost-only config, exposes `getSourceUrl`/`getFrame`. Each camera is two
+  RTSP sources, one per tier: `<id>_main` and `<id>_sub`.
 - `src/streaming/tierPolicy.ts` — pure: negotiated w/h/bitrate → `{source, mode:
   copy|encode, ...}`. Copy when the budget carries the tier's native bitrate.
 - `src/streaming/ffmpegArgs.ts` — pure argv for the per-session TAPO encoder
-  (copy/encode × audio). `src/streaming/mosaic.ts` — pure argv for composites
-  (loading base → cover stills → live tiles). Both locked by tests.
+  (copy/encode × audio). Locked by tests.
 - `src/streaming/streamingDelegate.ts` — `TapoStreamingDelegate` (TAPO cameras:
   tiers, audio, RECONFIGURE with damping).
-- `src/streaming/compositeDelegate.ts` — `CompositeStreamingDelegate` serves a
-  1-tile (standalone HTML camera) OR N-tile (mosaic) composite: instant base +
-  cover start, progressive live fill, lazy acquire/release of HTML members.
-- `src/streaming/htmlRender.ts` + `htmlRenderManager.ts` — Xvfb (always up,
-  ~0 idle CPU) + surf (lazy, refcounted); `previewRefresher.ts` wakes surf
-  briefly to refresh idle previews.
-- `src/streaming/snapshotStore.ts` — per-camera last-known JPEG, persisted to
-  `<storage>/tapo-camera-ng/snapshots/`.
+- `src/streaming/snapshotService.ts` — snapshots from the relay's frame
+  endpoint: a frame is reused for 5 s, concurrent requests share one fetch, and
+  the last good frame is served for up to 60 s when the camera drops out.
 - `src/cameraPlatform.ts` wires it all; `src/cameraAccessory.ts` keeps the TAPO
   path.
 - **Pan/tilt** (`enablePTZ`): HomeKit has no PTZ characteristics, so moves are
@@ -56,7 +54,7 @@ never the camera.
 ```bash
 npm install              # postinstall downloads the pinned go2rtc for this arch
 npm run lint             # eslint, --max-warnings=0
-npm test                 # tsc + node --test (pure modules, run against dist/)
+npm test                 # tsc + node --test against dist/ (runs every file in test/, the integration script too)
 npm run test:integration # real go2rtc + synthetic camera → SRTP; no hardware
 npm run build            # tsc → dist/
 ```
@@ -74,21 +72,11 @@ against `dist/`, which is why `npm test` builds first.
   still work — that symptom = bitrate over budget or first-frame latency, NOT
   necessarily payload type.
 - **x264 rate control is frame-count-timed.** ABR/VBV are valid only on CFR
-  input. All relay/composite streams here are CFR; the html-camera project's
-  VFR onchange work needed pure CRF instead.
+  input. All relay streams here are CFR.
 - **ffmpeg drops options after the last output URL** — output URL stays last
   (tests enforce it).
-- **A dead/404 input aborts ffmpeg**; a *slow* input does not stall a lavfi
-  base. Composites only ever reference sources confirmed to be producing
-  content; not-ready/dead tiles stay cover/loading.
-- **go2rtc `exec:` sources need the `exec:` prefix** or nothing runs.
-- **HTML capture needs an x11grab ffmpeg** — `ffmpeg-for-homebridge` (used for
-  audio) does NOT have it; `resolveX11grabFfmpeg` finds a separate one.
 - **Child processes:** drain stderr (debug), `error` handlers everywhere,
   identity-guard respawns (`session.ffmpeg !== child` → ignore), backoff.
-- **Lazy surf:** keep Xvfb warm (idle ~0 CPU; cold start is ~2.5 s of surf/
-  WebKit regardless). Killing a WebKit process is futile — supervision respawns
-  it; control lifetime via the render manager / config instead.
 - **TAPO API retries must bypass the request de-dupe.** `apiRequest` coalesces
   identical in-flight requests; a re-auth retry routed back through it awaits
   its own pending promise and never settles (HomeKit "No Response", a camera
@@ -100,21 +88,24 @@ against `dist/`, which is why `npm test` builds first.
   configured `ptzPresets` names are used and resolved to ids on tap.
 - **Config surface** (`disableAudio`, `forceTier`, `subBitrateKbps`, `enablePTZ`,
   `ptzPresets`, `ptzStepDegrees`, `disablePTZStepAccessories`, camera
-  fields; `htmlCameras`, `mosaics`, `disableMosaics`, `previewRefreshSeconds`, `go2rtcPath`,
-  `surfPath`, `htmlFfmpegPath`) must stay in sync across `src/cameraAccessory.ts`
-  / `src/cameraPlatform.ts` / `src/streaming/htmlRender.ts`, `config.schema.json`,
-  and the README.
+  fields; `go2rtcPath`) must stay in sync across `src/cameraAccessory.ts` /
+  `src/cameraPlatform.ts`, `config.schema.json`, and the README
+  (`test/release-surface.test.js` checks that none of them offers an option of
+  the unreleased features).
 
 ## Testing philosophy
 
-Pure argv/policy/store modules have exact-value unit tests — when you change an
+Pure argv/policy modules have exact-value unit tests — when you change an
 ffmpeg flag deliberately, update the locked test in the same commit and note the
 HomeKit testing done (local AND remote/Home-Hub relay). The integration harness
 proves the whole relay→session→SRTP path with a synthetic camera, so most
-regressions are caught without hardware. HTML rendering (x11grab) is Linux-only;
-verify it on the target host. The TAPO client is tested against a fake camera
-(`globalThis.fetch` stub, legacy login path) and the PTZ switches against real
-`hap-nodejs` services; actual motor movement still needs a PTZ camera.
+regressions are caught without hardware. The platform is tested with the real
+Homebridge API class and the real go2rtc binary
+(`test/platform-cameras.test.js`): two cameras give two HomeKit cameras and four
+relay streams, and the relay stops at shutdown. The TAPO client is tested
+against a fake camera (`globalThis.fetch` stub, legacy login path) and the PTZ
+switches against real `hap-nodejs` services; actual motor movement still needs
+a PTZ camera.
 
 ## Development & Publishing
 
