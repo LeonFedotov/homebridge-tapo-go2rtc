@@ -2,8 +2,8 @@
   "pluginAlias": "tapo-camera",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "Homebridge plugin for TP-Link TAPO security cameras.",
-  "footerDisplay": "Video is relayed through a bundled go2rtc and each HomeKit session is matched to the resolution and bitrate it negotiated. If the live view spins while snapshots work, try Force Stream Tier = sub or lower Sub Stream Bitrate.",
+  "headerDisplay": "Homebridge plugin for TP-Link TAPO security cameras. The [README](https://github.com/LeonFedotov/homebridge-tapo-go2rtc#settings) explains each setting.",
+  "footerDisplay": "The video goes through a local go2rtc relay. Each HomeKit session gets the resolution and the bitrate that it negotiated. If the live view spins while the preview works, set Force Stream Tier to sub. If the live view still spins, raise Sub Stream Bitrate.",
   "form": null,
   "display": null,
   "schema": {
@@ -17,93 +17,93 @@
             "title": "Name",
             "type": "string",
             "required": true,
-            "description": "Set the camera name for display in the Home app",
+            "description": "The name of the camera in the Home app. Give each camera its own name.",
             "placeholder": "My Camera"
           },
           "ipAddress": {
             "title": "IP Address",
             "type": "string",
             "required": true,
-            "description": "Set the camera IP address",
+            "description": "The address of the camera on your network.",
             "placeholder": "192.168.0.XXX"
           },
           "username": {
             "title": "TAPO username",
             "type": "string",
-            "description": "Most of the time you should leave this empty, defaulting to admin. If it doesn't work, try to use your streaming username (see below)"
+            "description": "Leave this empty in most cases. The plugin then uses admin. If the login fails, try the user name of the camera account (Stream User)."
           },
           "password": {
             "title": "TAPO password",
             "type": "string",
             "required": true,
-            "description": "Password of your TAPO Cloud (the one you use to login the application, not the password for the RTSP configuration). If it doesn't work, try to use your streaming password (see below)"
+            "description": "The password of your TAPO account: the one that you use in the Tapo app. If the login fails, try the password of the camera account (Stream Password)."
           },
           "streamUser": {
             "title": "Stream User",
             "type": "string",
-            "description": "Username to access the RTSP video feed and ONVIF motion sensor (You can find it in TAPO app > Settings > Advanced Settings > Camera Account). Required unless both streaming and the motion sensor are disabled. Note: This must be only alphanumeric [A-Za-z0-9], no special characters allowed!",
+            "description": "The user name of the camera account. The plugin uses it for the video (RTSP) and for the motion sensor (ONVIF). Set the account in the Tapo app: Settings > Advanced Settings > Camera Account. Use letters and digits only. Needed unless streaming and the motion sensor are both off.",
             "placeholder": "user"
           },
           "streamPassword": {
             "title": "Stream Password",
             "type": "string",
-            "description": "Password to access the RTSP video feed and ONVIF motion sensor (You can find it in TAPO app > Settings > Advanced Settings > Camera Account). Required unless both streaming and the motion sensor are disabled. Note: This must be only alphanumeric [A-Za-z0-9], no special characters allowed!"
+            "description": "The password of the camera account. Use letters and digits only. Needed unless streaming and the motion sensor are both off."
           },
           "pullInterval": {
-            "title": "Pull Interval",
+            "title": "Status Poll Interval (ms)",
             "type": "integer",
-            "description": "Numbers of milliseconds after we update accessories by polling the status of the camera",
+            "description": "How often the plugin reads the state of the toggles from the camera, in milliseconds. Empty means 60000, which is one minute.",
             "placeholder": 60000
           },
           "disableStreaming": {
             "title": "Disable Streaming",
             "type": "boolean",
-            "description": "Disables the video feed accessory"
+            "description": "Turn the video off. The camera then has only its toggles and its motion sensor in the Home app."
           },
           "disableEyesToggleAccessory": {
             "title": "Disable Eyes toggle",
             "type": "boolean",
-            "description": "Disables the eyes (privacy mode) switch accessory"
+            "description": "Remove the Eyes toggle. Eyes is the privacy mode of the camera, in reverse: with Eyes off, the camera shows no picture."
           },
           "disableAlarmToggleAccessory": {
             "title": "Disable Alarm toggle",
             "type": "boolean",
-            "description": "Disables the Alarm switch accessory"
+            "description": "Remove the Alarm toggle. The toggle turns the alarm of the camera on and off."
           },
           "disableNotificationsToggleAccessory": {
             "title": "Disable Notifications toggle",
             "type": "boolean",
-            "description": "Disables the Notifications switch accessory"
+            "description": "Remove the Notifications toggle. The toggle turns the notifications of the Tapo app for this camera on and off."
           },
           "disableMotionDetectionToggleAccessory": {
             "title": "Disable Motion Detection toggle",
             "type": "boolean",
-            "description": "Disables the Motion Detection switch accessory"
+            "description": "Remove the Motion Detection toggle. The toggle turns the motion detection of the camera on and off."
           },
           "disableLEDToggleAccessory": {
             "title": "Disable LED toggle",
             "type": "boolean",
-            "description": "Disables the LED switch accessory"
+            "description": "Remove the LED toggle. The toggle turns the status light of the camera on and off."
           },
           "enableFloodLightAccessory": {
             "title": "Enable Floodlight toggle",
             "type": "boolean",
-            "description": "Enables the Floodlight lightbulb accessory (opt-in because not all cameras support it)"
+            "description": "Add a light for the floodlight of the camera. Turn this on only for a camera that has a floodlight."
           },
           "disableMotionSensorAccessory": {
             "title": "Disable Motion sensor",
             "type": "boolean",
-            "description": "Disables the Motion sensor accessory"
+            "description": "Remove the motion sensor. The sensor shows in the Home app when the camera detects motion. It needs the camera account."
           },
           "enablePTZ": {
             "title": "Enable Pan/Tilt controls",
             "type": "boolean",
-            "description": "Adds switches that move the camera: Pan Left/Right, Tilt Up/Down and one per preset saved in the Tapo app. The Home app has no pan/tilt controls of its own; these switches sit next to the camera and work with Siri and automations. Opt-in: only motorised models (e.g. C200, C210, C225, C500) have it."
+            "description": "Add switches that move the camera: Pan Left, Pan Right, Tilt Up, Tilt Down, and one switch for each preset that you saved in the Tapo app. The Home app has no pan/tilt controls of its own. Turn this on only for a camera with a motor, for example C200, C210, C225 or C500."
           },
           "ptzPresets": {
             "title": "Pan/Tilt presets to expose",
             "type": "array",
-            "description": "Names of presets as saved in the Tapo app. Leave empty to expose every preset found on the camera at startup.",
+            "description": "The names of the presets that get a switch, as they are written in the Tapo app. Leave the list empty to get a switch for every preset that the camera has at startup.",
             "items": { "type": "string" }
           },
           "ptzStepDegrees": {
@@ -112,67 +112,67 @@
             "placeholder": 15,
             "minimum": 1,
             "maximum": 180,
-            "description": "How far one tap of a Pan/Tilt step button moves the camera"
+            "description": "How far one tap of a step button moves the camera, from 1 to 180 degrees. Until you move the slider, the step is 15."
           },
           "disablePTZStepAccessories": {
             "title": "Disable Pan/Tilt step buttons",
             "type": "boolean",
-            "description": "Hide Pan Left/Right and Tilt Up/Down, keeping only the preset switches"
+            "description": "Remove the step buttons: Pan Left, Pan Right, Tilt Up and Tilt Down. The preset switches stay."
           },
           "disableAudio": {
             "title": "Disable Audio",
             "type": "boolean",
-            "description": "Disable one-way audio in HomeKit streams"
+            "description": "Send the video without sound. Without this, a stream has the sound of the camera's microphone. The plugin does not send sound to the camera."
           },
           "forceTier": {
             "title": "Force Stream Tier",
             "type": "string",
             "default": "auto",
             "enum": ["auto", "main", "sub"],
-            "description": "Pin HomeKit sessions to the camera's high (main) or low (sub) quality stream instead of automatic per-session selection"
+            "description": "Which stream of the camera a HomeKit session uses. auto: the plugin chooses for each session, the high-quality stream (main) for a large picture and the low-quality stream (sub) for a small picture. main or sub: every session uses that stream."
           },
           "subBitrateKbps": {
             "title": "Sub Stream Bitrate (kbps)",
             "type": "integer",
             "placeholder": 1024,
             "minimum": 64,
-            "description": "Approximate bitrate the camera produces on its low-quality stream — used to decide when a session can copy it as-is vs. re-encode down to the HomeKit-negotiated budget"
+            "description": "The bitrate of the camera's low-quality stream, in kbps. Empty means 1024. The plugin uses it to decide if a session gets that stream as it is, or if the plugin encodes it again at a lower bitrate."
           },
           "eyesToggleAccessoryName": {
-            "title": "Eyes (privacy mode) toggle Name",
+            "title": "Eyes toggle name",
             "type": "string",
-            "description": "Name of the Eyes toggle",
+            "description": "The name of the Eyes toggle in the Home app.",
             "placeholder": "Eyes"
           },
           "alarmToggleAccessoryName": {
-            "title": "Alarm toggle Name",
+            "title": "Alarm toggle name",
             "type": "string",
-            "description": "Name of the Alarm toggle",
+            "description": "The name of the Alarm toggle in the Home app.",
             "placeholder": "Alarm"
           },
           "notificationsToggleAccessoryName": {
-            "title": "Notifications toggle Name",
+            "title": "Notifications toggle name",
             "type": "string",
-            "description": "Name of the Notifications toggle",
+            "description": "The name of the Notifications toggle in the Home app.",
             "placeholder": "Notifications"
           },
           "motionDetectionToggleAccessoryName": {
-            "title": "Motion Detection toggle Name",
+            "title": "Motion Detection toggle name",
             "type": "string",
-            "description": "Name of the Motion Detection toggle",
+            "description": "The name of the Motion Detection toggle in the Home app.",
             "placeholder": "Motion Detection"
           },
           "ledToggleAccessoryName": {
-            "title": "LED toggle accessory name",
+            "title": "LED toggle name",
             "type": "string",
             "placeholder": "LED",
-            "description": "Rename the LED toggle"
+            "description": "The name of the LED toggle in the Home app."
           },
           "floodLightAccessoryName": {
-            "title": "Floodlight toggle accessory name",
+            "title": "Floodlight toggle name",
             "type": "string",
             "placeholder": "Floodlight",
-            "description": "Rename the Floodlight toggle"
+            "description": "The name of the Floodlight toggle in the Home app."
           }
         }
       }
@@ -180,7 +180,7 @@
     "go2rtcPath": {
       "title": "go2rtc Binary Path",
       "type": "string",
-      "description": "Optional path to a go2rtc binary. Defaults to the pinned version downloaded on install."
+      "description": "The path to a go2rtc program of your own. Leave this empty to use the go2rtc that the plugin downloads when you install it."
     }
   }
 }
