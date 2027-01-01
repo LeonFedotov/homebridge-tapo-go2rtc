@@ -1,7 +1,7 @@
 {
   "displayName": "Homebridge TAPO go2rtc",
   "name": "homebridge-tapo-go2rtc",
-  "version": "3.0.0-alpha.8",
+  "version": "3.0.0",
   "description": "Homebridge camera plugin for TP-Link TAPO (and any RTSP) cameras with a buffered go2rtc source — resilient streaming, instant snapshots, and pan/tilt switches",
   "main": "dist/index.js",
   "license": "ISC",
