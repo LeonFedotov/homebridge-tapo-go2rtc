@@ -4,9 +4,9 @@ HomeKit camera plugin for TP-Link **TAPO** (and any RTSP) cameras, built around
 a **buffered [go2rtc](https://github.com/AlexxIT/go2rtc) source**. It adds two
 things on top of a normal camera bridge:
 
-- **Resilient streaming** — the plugin holds the camera connection through a
-  local relay, so HomeKit never touches the flaky Wi‑Fi RTSP path directly.
-- **Pan/tilt** — move motorised TAPO cameras from the Home app with step
+- **Resilient streaming**: the plugin holds the camera connection through a
+  local relay, so HomeKit never touches the flaky Wi-Fi RTSP path directly.
+- **Pan/tilt**: move motorised TAPO cameras from the Home app with step
   buttons and preset switches, which the Home app has no controls for.
 
 This plugin started as a fork of [kopiro/homebridge-tapo-camera](https://github.com/kopiro/homebridge-tapo-camera).
@@ -22,33 +22,33 @@ RTSP connection to the camera:
 
 | Problem | homebridge-tapo-go2rtc |
 |---|---|
-| TAPO caps concurrent RTSP clients (~2–4) | The camera sees a fixed, small number of connections regardless of viewers |
+| TAPO caps concurrent RTSP clients (about 2 to 4) | The camera sees a fixed, small number of connections regardless of viewers |
 | Stream open waits for the camera's next keyframe (~2 s) | Instant start from the relay's GOP cache |
-| A Wi‑Fi blip kills the live view (spinner until manual retry) | The relay reconnects behind the scenes; sessions self‑heal |
-| `copy` ignores HomeKit negotiation — remote viewers get 1080p/2 Mbps through a ~300 kbps relay | Per‑session resolution + bitrate, matched to what the client asked for |
+| A Wi-Fi blip kills the live view (spinner until manual retry) | The relay reconnects behind the scenes; sessions self-heal |
+| `copy` ignores HomeKit negotiation: remote viewers get 1080p/2 Mbps through a ~300 kbps relay | Per-session resolution + bitrate, matched to what the client asked for |
 | Snapshots pull RTSP and wait for a keyframe | Served from the relay's frame endpoint, cached |
 
 ## How it works
 
 ```
 TAPO / RTSP camera ──►┐
-                      ├─► go2rtc relay (localhost) ──► per‑session ffmpeg ──► SRTP ──► HomeKit
-another camera ──────►┘     GOP cache · reconnect · frame.jpeg     copy or encode‑to‑budget
+                      ├─► go2rtc relay (localhost) ──► per-session ffmpeg ──► SRTP ──► HomeKit
+another camera ──────►┘     GOP cache · reconnect · frame.jpeg     copy or encode-to-budget
 ```
 
-- **go2rtc** (bundled, pinned, checksum‑verified; auto‑downloaded on install)
+- **go2rtc** (bundled, pinned, checksum-verified; auto-downloaded on install)
   is the buffered relay. It binds localhost only.
 - Each **HomeKit session** spawns an ffmpeg that reads the *relay*, never the
-  camera — copying the stream when the negotiated budget allows, or
-  re‑encoding down to it.
+  camera. It copies the stream when the negotiated budget allows, or
+  re-encodes the stream down to the budget.
 - **Snapshots** come from the relay's frame endpoint, not from a new
   connection to the camera.
 
 ## Requirements
 
 - Homebridge 1.11+ or 2.x, Node 18/20/22/24.
-- go2rtc is fetched automatically for linux‑arm64/arm, linux‑amd64, and
-  macOS‑arm64. On another platform, set `go2rtcPath`.
+- go2rtc is fetched automatically for linux-arm64/arm, linux-amd64, and
+  macOS-arm64. On another platform, set `go2rtcPath`.
 
 ## Install
 
@@ -298,7 +298,7 @@ front door opens, turn on Door").
 npm install              # also downloads the pinned go2rtc for your platform
 npm run lint
 npm test                 # unit: ffmpeg argv, tier policy, relay config, snapshots, PTZ, TAPO client
-npm run test:integration # full pipeline with a synthetic camera — no hardware
+npm run test:integration # full pipeline with a synthetic camera, no hardware
 ```
 
 Design + deployment notes live in `docs/`.
