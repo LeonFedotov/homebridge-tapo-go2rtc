@@ -68,7 +68,11 @@ label that the form shows, the key in `config.json`, and the default or the
 word "required". A setting that you turn on or off is off until you turn it
 on. An empty field uses the default. Restart Homebridge after a change.
 
+The pictures show the form with example values.
+
 ### The camera and its accounts
+
+![The top of the settings form in the Homebridge UI: the Cameras list with one camera, and the fields Name with the value Front door, IP Address, TAPO username, TAPO password, Stream User, Stream Password and Status Poll Interval. The two passwords show as dots.](docs/images/settings-camera.png)
 
 - **Cameras** (`cameras`, a list).
   One entry for each camera. Select "Add Camera" to add an entry. Homebridge
@@ -110,6 +114,8 @@ on. An empty field uses the default. Restart Homebridge after a change.
 A camera has video, five toggles and a motion sensor, unless you remove them
 here. All of them belong to the one camera accessory.
 
+![The part of the form with eight checkboxes: Disable Streaming, Disable Eyes toggle, Disable Alarm toggle, Disable Notifications toggle, Disable Motion Detection toggle, Disable LED toggle, Enable Floodlight toggle and Disable Motion sensor. None is selected.](docs/images/settings-home-app.png)
+
 - **Disable Streaming** (`disableStreaming`, default off).
   Turn this on to remove the video. The camera keeps its toggles and its
   motion sensor. Use it for a camera of which you want only the controls.
@@ -142,6 +148,8 @@ here. All of them belong to the one camera accessory.
 These settings are for a camera with a motor. [Pan/tilt](#pantilt) says how
 the controls behave in the Home app.
 
+![The pan/tilt part of the form: Enable Pan/Tilt controls is selected, the list of presets has Door and Driveway, the step slider is at 20, and Disable Pan/Tilt step buttons is not selected.](docs/images/settings-pan-tilt.png)
+
 - **Enable Pan/Tilt controls** (`enablePTZ`, default off).
   Turn this on to add switches that move the camera: the four step buttons
   (Pan Left, Pan Right, Tilt Up, Tilt Down) and one switch for each preset.
@@ -170,6 +178,8 @@ stream (sub). Each time someone opens the live view, HomeKit starts a session
 and tells the plugin the picture size and the bitrate that it accepts. The
 plugin then sends a stream as it is, or encodes it again at a lower bitrate.
 
+![The part of the form with the Disable Audio checkbox, Force Stream Tier with the value auto, and an empty Sub Stream Bitrate field that shows the default 1024.](docs/images/settings-video.png)
+
 - **Disable Audio** (`disableAudio`, default off).
   Turn this on to send the video without sound. Without this, a session has
   the sound of the camera's microphone. The plugin does not send sound to the
@@ -195,6 +205,8 @@ Each field sets the name of one toggle in the Home app. Change a name when
 the default is not clear enough, for example when two cameras each have a
 toggle with the name Alarm. A name has an effect only while its toggle exists.
 
+![The six name fields of the form. Each field is empty and shows its default: Eyes, Alarm, Notifications, Motion Detection, LED and Floodlight.](docs/images/settings-names.png)
+
 - **Eyes toggle name** (`eyesToggleAccessoryName`, default `Eyes`).
   The name of the Eyes toggle.
 - **Alarm toggle name** (`alarmToggleAccessoryName`, default `Alarm`).
@@ -212,6 +224,8 @@ toggle with the name Alarm. A name has an effect only while its toggle exists.
 ### The plugin
 
 The last field of the form is for the plugin as a whole, not for one camera.
+
+![The end of the form: the empty go2rtc Binary Path field, the note about a live view that spins, and the Close and Save buttons.](docs/images/settings-plugin.png)
 
 - **go2rtc Binary Path** (`go2rtcPath`, optional).
   The path to a go2rtc program of your own. Leave this empty to use the

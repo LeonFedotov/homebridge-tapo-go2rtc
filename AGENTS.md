@@ -96,7 +96,9 @@ against `dist/`, which is why `npm test` builds first.
   one entry for each field of `config.schema.json`, in the order of the form,
   with the label that the Homebridge UI shows, the key and the default
   (`test/readme-settings.test.js`). When you add, rename or remove a setting,
-  change the schema, the README entry and the code together.
+  change the schema, the README entry and the code together. The pictures in
+  `docs/images/` are real screenshots of the form with invented values: take
+  them again when a label or a help text changes.
 
 ## Testing philosophy
 
